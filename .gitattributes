@@ -1,0 +1,3 @@
+# LF everywhere: CRLF breaks Makefiles, shell scripts and container configs.
+* text=auto eol=lf
+*.png binary
