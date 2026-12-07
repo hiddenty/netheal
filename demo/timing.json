@@ -1,0 +1,17 @@
+{
+  "scrape_interval": {
+    "global": "15s",
+    "telegraf": "15s",
+    "netheal-drift": "5s",
+    "netheal": "5s"
+  },
+  "rule_eval_interval": "5s",
+  "for_": {
+    "ConfigDrift": "15s",
+    "LinkFlapping": "0s",
+    "NethealCircuitOpen": "0s"
+  },
+  "group_wait": "0s",
+  "drift_check_interval": "10s",
+  "captured_at": "2026-12-07T14:47:28.637229Z"
+}
