@@ -1,0 +1,21 @@
+# netheal scrape jobs. `make attach` appends them to scrape_configs in netpulse
+# prometheus/prometheus.yml between "# >>> netheal" / "# <<< netheal" markers.
+# Targets are Docker DNS names on netpulse-mgmt, like netpulse's own jobs.
+#
+# A dead target sets up == 0, which netpulse's TelemetryMissing alert turns into
+# device="netheal-drift".
+---
+- job_name: netheal-drift
+  # 5 s against a 10 s check loop: a new result is visible within ~15 s of a change.
+  scrape_interval: 5s
+  scrape_timeout: 4s
+  static_configs:
+    - targets: ["netheal-drift:9701"]
+
+# The receiver: netheal_circuit_open, netheal_paused, netheal_rate_limit_tokens,
+# netheal_actions_total, netheal_alerts_received_total.
+- job_name: netheal
+  scrape_interval: 5s
+  scrape_timeout: 4s
+  static_configs:
+    - targets: ["netheal:9700"]

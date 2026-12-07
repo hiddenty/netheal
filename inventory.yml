@@ -1,0 +1,9 @@
+# device (the `device` alert label) -> SR Linux JSON-RPC endpoint on the mgmt network.
+# Mirrors mgmt-ipv4 in netpulse lab/netpulse.clab.yml (read 2026-12-06).
+# netheal only ever connects to devices listed here.
+# JSON-RPC: plain HTTP on :80 in network-instance mgmt (containerlab default).
+---
+devices:
+  srl1: {host: 10.80.80.11}
+  srl2: {host: 10.80.80.12}
+  srl3: {host: 10.80.80.13}

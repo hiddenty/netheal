@@ -1,0 +1,44 @@
+# alertname -> runbook, plus the global guardrails. Loaded at startup by
+# netheal/router.py (RunbookFile); enforced by netheal/guard.py. See docs/guardrails.md.
+#
+# guard (global, all runbooks together; live runs only)
+#   rate_limit_actions / rate_limit_per_s  token bucket: 3 actions, refilled over 900 s.
+#                   An action with no token left opens the circuit (reason circuit_open).
+#   circuit_max_failed  failed live actions in a row that open the circuit.
+#                   While open every action is refused; `netheal resume` closes it.
+#
+# action          rollback | drain | notify (netheal/actions/); undrain is operator-only
+# dry_run         true = plan only, touch nothing. The effective value is
+#                 NETHEAL_DRY_RUN OR this flag: either one being true forces a dry run.
+# cooldown_s      after an action on (runbook, target), refuse the next one for this long
+#                 (default 600); the target is the device, or device + interface for a
+#                 link alert
+# required_labels alert labels the action takes its target from; missing -> refused
+#
+# A live run also needs NETHEAL_DRY_RUN=false in .env (default and .env.example: true).
+# rollback and drain are live; notify has no device steps yet and stays dry run
+# (the guard refuses a live run of an action without them).
+---
+guard:
+  rate_limit_actions: 3
+  rate_limit_per_s: 900
+  circuit_max_failed: 2
+
+runbooks:
+  ConfigDrift:
+    action: rollback
+    dry_run: false
+    cooldown_s: 600
+    required_labels: [device]
+
+  LinkFlapping:
+    action: drain
+    dry_run: false
+    cooldown_s: 900
+    required_labels: [device, interface]
+
+  BGPSessionDown:
+    action: notify
+    dry_run: true
+    cooldown_s: 300
+    required_labels: [device, peer]

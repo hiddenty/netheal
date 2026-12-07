@@ -1,0 +1,22 @@
+{
+  "version": "4",
+  "groupKey": "{}/{alertname=~\"^(?:ConfigDrift|LinkFlapping|BGPSessionDown)$\"}:{device=\"srl2\"}",
+  "truncatedAlerts": 0,
+  "status": "resolved",
+  "receiver": "netheal",
+  "groupLabels": {"device": "srl2"},
+  "commonLabels": {"alertname": "LinkFlapping", "device": "srl2", "instance": "10.80.80.31:9273", "interface": "ethernet-1/1", "job": "telegraf", "severity": "warning", "source": "gnmi"},
+  "commonAnnotations": {"summary": "Interface srl2 ethernet-1/1 flapping"},
+  "externalURL": "http://10.80.80.61:9093",
+  "alerts": [
+    {
+      "status": "resolved",
+      "labels": {"alertname": "LinkFlapping", "device": "srl2", "instance": "10.80.80.31:9273", "interface": "ethernet-1/1", "job": "telegraf", "severity": "warning", "source": "gnmi"},
+      "annotations": {"summary": "Interface srl2 ethernet-1/1 flapping"},
+      "startsAt": "2026-12-06T15:10:00Z",
+      "endsAt": "2026-12-06T15:25:15Z",
+      "generatorURL": "http://10.80.80.41:9090/graph?g0.expr=LinkFlapping",
+      "fingerprint": "a84e02d5c97b3f61"
+    }
+  ]
+}

@@ -1,3 +1,7 @@
+# Local agent notes
+CLAUDE.md
+AGENTS.md
+
 # Secrets
 .env
 .env.*
@@ -6,6 +10,9 @@
 # Runtime output
 audit/*.jsonl
 demo/runs/
+state/*
+!state/.gitkeep
+PAUSE
 
 # Python
 __pycache__/

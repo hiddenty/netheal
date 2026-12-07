@@ -1,0 +1,77 @@
+# netheal alert rules. `make attach` copies this file to netpulse
+# prometheus/rules/netheal.rules.yml (loaded by its rule_files glob); `make detach` removes it.
+#
+# Labels follow docs/labels.md. Prometheus drops a label whose value is "", so
+# interface="" / peer="" below guarantee the alert carries neither (a stray series label
+# cannot leak in); netheal reads an absent label as "not applicable".
+---
+groups:
+  - name: netheal
+    # Faster than netpulse's 15 s default: the drift loop is 10 s, the scrape 5 s.
+    interval: 5s
+    rules:
+      - alert: ConfigDrift
+        expr: netheal_config_drift == 1
+        for: 15s
+        labels:
+          severity: page
+          interface: ""
+          peer: ""
+        annotations:
+          summary: "Running config on {{ $labels.device }} differs from lkg/{{ $labels.device }}"
+          description: >-
+            {{ $labels.device }} drifted from its last known good config (tag
+            lkg/{{ $labels.device }} in netdrift). netheal runbook: rollback.
+            Changed paths: netheal diff {{ $labels.device }}
+          lkg: "lkg/{{ $labels.device }}"
+
+      # State changes of an interface in the last 2 min, from two netpulse gNMI series:
+      # - changes(interface_oper_state): misses short downs, because Telegraf exposes only
+      #   the latest on_change value and the 15 s scrape samples it (a 5 s down is seen 0x);
+      # - increase(interface_interface_transitions): SR Linux's own counter of oper-state
+      #   transitions (both edges), which never misses one.
+      # Same pattern as netpulse's BGPSessionFlapping. Either one over 3 = 2+ flaps.
+      - record: netheal:interface_state_changes:2m
+        expr: |
+          max by (device, interface, source) (changes(interface_oper_state{source="gnmi"}[2m])) > 3
+          or
+          max by (device, interface, source) (increase(interface_interface_transitions{source="gnmi"}[2m])) > 3
+
+      # peer = the BGP neighbour on the interface's subnet, from the running config
+      # (netheal_link_info, drift exporter; never hard-coded). An interface without a BGP
+      # neighbour still alerts, without peer; the drain pre-check then refuses it.
+      - alert: LinkFlapping
+        expr: |
+          netheal:interface_state_changes:2m
+            * on (device, interface) group_left (peer)
+              max by (device, interface, peer) (netheal_link_info)
+          or
+          (netheal:interface_state_changes:2m unless on (device, interface) netheal_link_info)
+        for: 0s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Interface {{ $labels.device }} {{ $labels.interface }} flapping"
+          description: >-
+            {{ $value | printf "%.0f" }} oper-state changes in 2 min on {{ $labels.device }}
+            {{ $labels.interface }} (BGP neighbour {{ $labels.peer }}). netheal runbook: drain.
+            Undo: netheal undrain {{ $labels.device }} {{ $labels.interface }}
+
+      # netheal's own breaker. Routed to netpulse's normal receiver (alert-receiver),
+      # never to netheal: alertmanager/netheal-route.yml does not match it.
+      # device="netheal" like netpulse's device="telegraf" for the collector's own health.
+      - alert: NethealCircuitOpen
+        expr: netheal_circuit_open == 1
+        for: 0s
+        labels:
+          severity: critical
+          device: netheal
+          source: netheal
+          interface: ""
+          peer: ""
+        annotations:
+          summary: "netheal circuit breaker open: every automatic action is refused"
+          description: >-
+            netheal stopped acting (rate limit exceeded or repeated failed actions). Read
+            the reason in audit/actions.jsonl (decision refused, reason circuit_open), fix
+            the cause, then run: netheal resume (make resume).

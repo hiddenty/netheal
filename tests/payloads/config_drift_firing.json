@@ -1,0 +1,22 @@
+{
+  "version": "4",
+  "groupKey": "{}/{alertname=~\"^(?:ConfigDrift|LinkFlapping|BGPSessionDown)$\"}:{device=\"srl1\"}",
+  "truncatedAlerts": 0,
+  "status": "firing",
+  "receiver": "netheal",
+  "groupLabels": {"device": "srl1"},
+  "commonLabels": {"alertname": "ConfigDrift", "device": "srl1", "severity": "critical", "source": "netheal-drift"},
+  "commonAnnotations": {"summary": "Running config on srl1 differs from lkg/srl1"},
+  "externalURL": "http://10.80.80.61:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {"alertname": "ConfigDrift", "device": "srl1", "severity": "critical", "source": "netheal-drift"},
+      "annotations": {"summary": "Running config on srl1 differs from lkg/srl1"},
+      "startsAt": "2026-12-06T15:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://10.80.80.41:9090/graph?g0.expr=ConfigDrift",
+      "fingerprint": "3f1c9a7e2b6d4c10"
+    }
+  ]
+}

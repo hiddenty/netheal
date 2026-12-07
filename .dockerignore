@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!runbooks.yml
+!inventory.yml
+!pyproject.toml
+!netheal/
+**/__pycache__

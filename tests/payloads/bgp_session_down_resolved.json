@@ -1,0 +1,22 @@
+{
+  "version": "4",
+  "groupKey": "{}/{alertname=~\"^(?:ConfigDrift|LinkFlapping|BGPSessionDown)$\"}:{device=\"srl1\"}",
+  "truncatedAlerts": 0,
+  "status": "resolved",
+  "receiver": "netheal",
+  "groupLabels": {"device": "srl1"},
+  "commonLabels": {"alertname": "BGPSessionDown", "device": "srl1", "instance": "10.80.80.31:9273", "job": "telegraf", "peer": "10.1.12.1", "severity": "critical", "source": "gnmi"},
+  "commonAnnotations": {"summary": "BGP session srl1 -> 10.1.12.1 not established"},
+  "externalURL": "http://10.80.80.61:9093",
+  "alerts": [
+    {
+      "status": "resolved",
+      "labels": {"alertname": "BGPSessionDown", "device": "srl1", "instance": "10.80.80.31:9273", "job": "telegraf", "peer": "10.1.12.1", "severity": "critical", "source": "gnmi"},
+      "annotations": {"summary": "BGP session srl1 -> 10.1.12.1 not established"},
+      "startsAt": "2026-12-06T15:20:00Z",
+      "endsAt": "2026-12-06T15:22:45Z",
+      "generatorURL": "http://10.80.80.41:9090/graph?g0.expr=BGPSessionDown",
+      "fingerprint": "5d27b6e1f0a8c934"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+# netheal on the netpulse lab network. Start with `make up` (it exports versions.env,
+# NETDRIFT_REPO and the host UID/GID).
+#   netheal        receiver  http://netheal:9700        (10.80.80.70)  Alertmanager webhook
+#   netheal-drift  exporter  http://netheal-drift:9701  (10.80.80.71)  Prometheus scrape
+name: netheal
+
+services:
+  netheal:
+    build:
+      context: .
+      args:
+        PYTHON_IMAGE: ${PYTHON_IMAGE:?run via make up (versions.env)}
+    image: ${NETHEAL_IMAGE:?run via make up (versions.env)}
+    container_name: netheal
+    restart: unless-stopped
+    user: "${NETHEAL_UID:-1000}:${NETHEAL_GID:-1000}"
+    env_file: .env                      # NETHEAL_TOKEN, NETHEAL_DRY_RUN, device credentials
+    environment:
+      NETHEAL_AUDIT_PATH: /app/audit/actions.jsonl
+      NETHEAL_RUNBOOKS: /app/runbooks.yml
+      NETDRIFT_REPO: /netdrift
+      NETHEAL_PROM_URL: ${PROM_URL:-http://10.80.80.41:9090}   # drain baselines (read-only)
+      NETHEAL_STATE_PATH: /app/state/guard.sqlite3   # cooldowns, bucket, circuit, pause
+      NETHEAL_PAUSE_FILE: /repo/PAUSE                # `touch PAUSE` in the repo root pauses
+    volumes:
+      - ./audit:/app/audit
+      - ./state:/app/state
+      - .:/repo:ro                      # only for the PAUSE file check
+      - ./runbooks.yml:/app/runbooks.yml:ro
+      - ./inventory.yml:/app/inventory.yml:ro
+      - ${NETDRIFT_REPO:-../netdrift}:/netdrift   # read-write: `netheal bless` commits here
+    ports:
+      - "127.0.0.1:9700:9700"           # host-only, for `make replay`
+    networks:
+      netpulse:
+        # Fixed addresses, clear of netpulse's pinned nodes (10.80.80.11-62).
+        ipv4_address: ${NETHEAL_IP:-10.80.80.70}
+
+  drift:
+    image: ${NETHEAL_IMAGE:?run via make up (versions.env)}
+    container_name: netheal-drift
+    depends_on: [netheal]               # same image: the netheal service builds it
+    restart: unless-stopped
+    user: "${NETHEAL_UID:-1000}:${NETHEAL_GID:-1000}"
+    command: ["uvicorn", "--factory", "netheal.drift:create_app", "--host", "0.0.0.0", "--port", "9701"]
+    env_file: .env                      # SRL_USER / SRL_PASS
+    environment:
+      NETDRIFT_REPO: /netdrift
+      NETHEAL_DRIFT_INTERVAL: "10"
+    volumes:
+      - ./inventory.yml:/app/inventory.yml:ro
+      - ${NETDRIFT_REPO:-../netdrift}:/netdrift:ro
+    ports:
+      - "127.0.0.1:9701:9701"           # host-only, for curl
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9701/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+    networks:
+      netpulse:
+        ipv4_address: ${NETHEAL_DRIFT_IP:-10.80.80.71}
+
+networks:
+  netpulse:
+    name: ${NETPULSE_NETWORK:-netpulse-mgmt}   # created by containerlab (netpulse `make up`)
+    external: true
