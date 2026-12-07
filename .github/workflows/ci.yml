@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: lint, test, payload replay
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install pinned requirements
+        run: pip install -r requirements.txt
+
+      - name: ruff
+        run: |
+          ruff check .
+          ruff format --check .
+
+      # Driver and actions run against tests/fake_srl.py (in-process, no lab).
+      - name: pytest
+        run: python -m pytest
+
+      # Real receiver on 127.0.0.1 with NETHEAL_DRY_RUN=true and the fake: every file in
+      # tests/payloads/ is posted and must give its expected audit decision.
+      - name: Payload replay
+        run: python -m tests.replay
+
+  demo-sample:
+    name: make demo SAMPLE=1
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      # Rebuilds docs/results.md and docs/img/ttr.png from the committed demo/results.csv,
+      # in the pinned demo image, without a lab.
+      - name: make demo SAMPLE=1
+        run: make demo SAMPLE=1
+
+      - name: docs/results.md matches demo/results.csv
+        run: git diff --exit-code docs/results.md
